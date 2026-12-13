@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Invoice</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--p:#17365d;--a:#2f6fb2;--t:#eef3f9;--font:Arial,Helvetica,sans-serif}
+:root{--p:#17365d;--a:#2f6fb2;--t:#eef3f9;--font:'Source Sans 3',Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#dfe3e8;font:12px/1.35 Arial,Helvetica,sans-serif;color:#1d232b}
 .bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px}
@@ -45,6 +46,48 @@ th.x,td.x{width:28px}
 .sign{flex:0 0 190px;text-align:center;padding-top:52px}
 .sign div{border-top:1px solid #333;padding-top:4px}
 #warn{color:#b00020;font-size:11px}
+.line select{width:130px;text-align:right;text-align-last:right}
+.line input[type=date]{width:130px}
+#words{font-weight:700}
+.ph{display:flex;flex-wrap:wrap;gap:3px}
+.ph select{width:96px}
+.ph input{flex:1;width:80px}
+.ph span{display:none;padding-left:5px}
+.ph small{flex-basis:100%;color:#b00020;background:#fff}
+@media screen{.bad{border-color:#b00020!important;border-width:2px!important}}
+/* professional style: every colour follows the selected theme */
+#sheet{position:relative;font-size:12.5px;font-variant-numeric:tabular-nums}
+#sheet::before{content:"";position:absolute;inset:5mm;border:1.5px solid var(--p);border-radius:4px;pointer-events:none}
+h1{font-weight:700;letter-spacing:4px}
+h2{letter-spacing:.3px;border-bottom:1.5px solid var(--a);padding-bottom:3px;margin-bottom:5px}
+header{border-bottom-width:2px}
+#sheet>section{border:1px solid var(--a);border-radius:6px;padding:8px 10px}
+table{border:1.5px solid var(--p)}
+th{font-weight:600;padding:7px 6px}
+td{padding:4px 6px;border-bottom:1px solid var(--a)}
+.totals{border:1px solid var(--a);border-radius:6px;padding:4px;align-self:flex-start}
+.grand{border-radius:4px}
+.pay.box{border:1px solid var(--a);border-left:5px solid var(--p);border-radius:6px}
+#wordsBox{border:1px dashed var(--a);background:var(--t);border-radius:6px;padding:6px 10px}
+.sign div{border-top:1.5px solid var(--p);font-weight:600;color:var(--p)}
+/* compact spacing so a normal invoice fits A4 at full size */
+#sheet{font-size:12px;line-height:1.3;padding:10mm;gap:8px}
+.kv{gap:1px 8px;margin-top:1px}
+.kv label{color:#424b57}
+#sheet>section{padding:6px 10px}
+#sheet>section .kv{grid-template-columns:64px minmax(0,1fr) 64px minmax(0,1fr)}
+h2{margin-bottom:3px;padding-bottom:2px}
+th{padding:5px 6px}
+td{padding:2px 6px;border-bottom-color:color-mix(in srgb,var(--a) 40%,#fff)}
+.line{padding:1px 6px}
+.line input,.line select{height:18px;padding-top:0;padding-bottom:0}
+.grand{padding:5px 6px}
+.sign{padding-top:34px}
+#wordsBox{padding:4px 10px}
+@media screen{label[for=cName]::after{content:" *"}}
+/* same layout while measuring as in the printed page */
+body.p #add,body.p .x,body.p #warn,body.p .ph select,body.p .ph input,body.p .ph small,body.p .line.opt,body.p .kv .opt{display:none}
+body.p .ph span{display:inline}
 /* theme styles */
 .band header{background:var(--p);color:#fff;padding:12px;border:0}
 .band header h1,.band header #bName{color:#fff}
@@ -57,6 +100,8 @@ th.x,td.x{width:28px}
 .minimal .box{background:none}
 @media screen and (max-width:820px){
  body:not(.p) #sheet{width:100%;padding:12px}
+ body:not(.p) #sheet::before{inset:4px}
+ body:not(.p) #sheet>section .kv{grid-template-columns:90px minmax(0,1fr)}
  body:not(.p) .row{flex-direction:column}
  body:not(.p) .totals{max-width:none}
  body:not(.p) .sign,body:not(.p) .qr{flex-basis:auto;width:100%}
@@ -68,12 +113,15 @@ th.x,td.x{width:28px}
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  body{background:#fff}
  .bar,.hint,#add,.x,#warn{display:none!important}
- #sheet{margin:0;width:210mm;min-height:295mm}
+ #sheet{margin:0 auto;width:210mm;min-height:295mm}
  input,textarea,select.f{background:transparent!important;border-color:transparent!important;outline:0!important;appearance:none;-webkit-appearance:none}
  .band header input,.band header textarea,.band header select{color:#fff}
  input::placeholder,textarea::placeholder{color:transparent}
  input::-webkit-inner-spin-button,input::-webkit-calendar-picker-indicator{display:none}
- input.blank{visibility:hidden}
+ input.blank,select.blank{visibility:hidden}
+ .line.opt,.kv .opt{display:none}
+ .ph select,.ph input,.ph small{display:none}
+ .ph span{display:inline}
 }
 </style>
 </head>
@@ -83,6 +131,9 @@ th.x,td.x{width:28px}
  <button id="demo">Load Demo</button>
  <button id="save">Save Draft</button>
  <button id="clear">Clear Invoice</button>
+ <button id="export">Export Backup</button>
+ <button id="import">Import Backup</button>
+ <input type="file" id="file" accept=".json,application/json" hidden>
  <button id="print" class="main">Print / Save PDF</button>
 </div>
 <p class="hint">Click the highlighted fields to enter or edit information. <b id="msg" role="status"></b></p>
@@ -91,7 +142,7 @@ th.x,td.x{width:28px}
 <header class="row">
  <div>
   <textarea id="bName" rows="1" placeholder="Business Name" aria-label="Business Name"></textarea>
-  <div class="kv" data-f="bAddr:Address,bPhone:Phone,bGst:GSTIN,bEmail:Email,bWeb:Website,bPan:PAN"></div>
+  <div class="kv" data-f="bAddr:Address,bCountry:Country,bPhone:Phone,bGst:GSTIN,bEmail:Email,bWeb:Website,bPan:PAN"></div>
  </div>
  <div>
   <h1>INVOICE</h1>
@@ -104,7 +155,7 @@ th.x,td.x{width:28px}
  </div>
 </header>
 
-<section><h2>BILL TO</h2><div class="kv" data-f="cName:Name,cAddr:Address,cPhone:Phone,cGst:GSTIN,cEmail:Email"></div></section>
+<section><h2>BILL TO</h2><div class="kv" data-f="cName:Name,cCompany:Company,cAddr:Address,cCountry:Country,cPhone:Phone,cGst:GSTIN,cEmail:Email"></div></section>
 
 <table>
  <thead><tr><th>Description</th><th>Quantity</th><th>Unit Price</th><th>Total Amount</th><th class="x"></th></tr></thead>
@@ -121,9 +172,15 @@ th.x,td.x{width:28px}
   <div class="line">GST (%) <input type="number" id="gst" min="0" max="100" step="any" aria-label="GST percentage"></div>
   <div class="line">GST Amount <b id="gstAmt"></b></div>
   <div class="line grand">Grand Total <span id="total"></span></div>
+  <div class="line">Amount Paid (₹) <input type="number" id="paid" min="0" step="any" aria-label="Amount paid"></div>
+  <div class="line">Balance Due <b id="bal"></b></div>
+  <div class="line">Payment Date <input type="date" id="payDate" aria-label="Payment date"></div>
+  <div class="line">Payment Method <select id="payMethod" class="f" aria-label="Payment method"><option value="">Select</option><option>Cash</option><option>Bank Transfer</option><option>UPI</option><option>Card</option><option>Other</option></select></div>
   <div id="warn"></div>
  </div>
 </div>
+
+<div id="wordsBox">Amount in words: <span id="words"></span></div>
 
 <div class="row pay box">
  <div><h2>Bank Transfer Details</h2><div class="kv" data-f="bank:Bank Name,holder:Account Holder,acc:Account Number,ifsc:IFSC,branch:Branch,upi:UPI ID"></div></div>
@@ -137,19 +194,76 @@ th.x,td.x{width:28px}
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.11.18/bundle/libphonenumber-min.js"></script>
 <script>
 const $=id=>document.getElementById(id), KEY='invoiceDraftV42';
 const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(n);
 const num=v=>Math.max(0,parseFloat(v)||0);
 
+/* ISO code + dialing code. US is listed before CA because both use +1 */
+const DIAL=Object.fromEntries(('IN91 BD880 US1 GB44 AE971 CA1 AU61 SG65 NP977 LK94 PK92 BT975 MV960 MM95 CN86 HK852 JP81 KR82 TH66 MY60 ID62 PH63 VN84 '+
+'SA966 QA974 KW965 OM968 BH973 IL972 TR90 RU7 DE49 FR33 IT39 ES34 PT351 NL31 BE32 CH41 AT43 SE46 NO47 DK45 FI358 IE353 PL48 GR30 '+
+'ZA27 EG20 NG234 KE254 NZ64 BR55 AR54 MX52').split(' ').map(x=>[x.slice(0,2),x.slice(2)]));
+const regionName=new Intl.DisplayNames(['en'],{type:'region'});
+const flag=c=>String.fromCodePoint(...[...c].map(l=>127397+l.charCodeAt(0)));
 document.querySelectorAll('[data-f]').forEach(box=>box.dataset.f.split(',').forEach(s=>{
  const [id,label]=s.split(':');
- box.insertAdjacentHTML('beforeend',`<label for="${id}">${label}</label><textarea id="${id}" rows="1"></textarea>`);
+ const p=id[0];
+ const field=id.endsWith('Country')?`<select id="${id}" class="f cty"></select>`
+  :id.endsWith('Phone')?`<div class="ph"><select id="${p}Cc" class="f" aria-label="Country code"></select><input type="tel" id="${id}" maxlength="25" placeholder="Phone number"><span id="${id}Out"></span><small id="${id}Err"></small></div>`
+  :`<textarea id="${id}" rows="1"></textarea>`;
+ box.insertAdjacentHTML('beforeend',`<label for="${id}">${label}</label>${field}`);
 }));
+for(const p of ['b','c']){
+ $(p+'Country').add(new Option('Select country',''));
+ for(const c in DIAL){
+  $(p+'Country').add(new Option(regionName.of(c),c));
+  $(p+'Cc').add(new Option(`${flag(c)} +${DIAL[c]} ${regionName.of(c)}`,c));
+ }
+}
+/* old drafts stored "+91 98765 43210" in one field: separate code and number */
+function splitPhone(full){
+ const digits=full.replace(/\D/g,'');
+ const iso=full.trim().startsWith('+')&&Object.keys(DIAL).sort((a,b)=>DIAL[b].length-DIAL[a].length).find(c=>digits.startsWith(DIAL[c]));
+ return iso?[iso,full.replace(new RegExp('^\\s*\\+\\s*'+DIAL[iso]+'[\\s-]*'),'')]:['IN',full];
+}
+function upgrade(data){
+ const d={...data};
+ for(const p of ['b','c'])if(!DIAL[d[p+'Cc']])[d[p+'Cc'],d[p+'Phone']]=splitPhone(String(d[p+'Phone']||''));
+ return d;
+}
+function checkPhone(p){
+ const raw=$(p+'Phone').value.trim(), iso=$(p+'Cc').value, dial=DIAL[iso];
+ if(!raw)return {ok:true,text:''};
+ const chars=/^\+?[\d\s()-]+$/.test(raw), lib=window.libphonenumber;
+ const n=lib&&chars?lib.parsePhoneNumberFromString(raw,iso):null;
+ const len=raw.replace(/\D/g,'').length;
+ const ok=chars&&(lib?!!n&&n.isPossible()&&n.countryCallingCode===dial:len>=6&&len+dial.length<=15);
+ return {ok,n,text:ok&&n?n.formatInternational():raw.startsWith('+')?raw:`+${dial} ${raw}`};
+}
+function showPhones(){
+ for(const p of ['b','c']){
+  const r=checkPhone(p);
+  $(p+'PhoneOut').textContent=r.text;
+  $(p+'PhoneErr').textContent=r.ok?'':'Invalid number for '+regionName.of($(p+'Cc').value);
+  $(p+'Phone').classList.toggle('bad',!r.ok);
+ }
+ if($('cName').value.trim())$('cName').classList.remove('bad');
+ const none=!$('cCompany').value.trim();
+ for(const el of [$('cCompany'),document.querySelector('label[for=cCompany]')])el.classList.toggle('opt',none);
+}
+/* tidy the number after typing; a full +code number also selects its country */
+function tidyPhone(p){
+ const el=$(p+'Phone'), raw=el.value.trim();
+ if(raw.startsWith('+')){const [iso,rest]=splitPhone(raw);if(raw!==rest){$(p+'Cc').value=iso;el.value=rest}}
+ const r=checkPhone(p);
+ if(r.ok&&r.n)el.value=r.n.formatInternational().replace('+'+DIAL[$(p+'Cc').value],'').trim();
+ showPhones();
+}
 const FIELDS=[...document.querySelectorAll('#sheet input,#sheet textarea,#sheet select')].map(e=>e.id);
 
 /* name, primary, accent, tint, style, font */
-const S='Georgia,serif';
+const S="'Source Serif 4',Georgia,serif";
 const THEMES=[
 ['Corporate Classic','#17365d','#2f6fb2','#eef3f9',''],
 ['Luxury Gold','#3b2f12','#a8821f','#faf5e6','top',S],
@@ -175,7 +289,7 @@ THEMES.forEach((t,i)=>$('theme').add(new Option(t[0],i)));
 function applyTheme(){
  const [,p,a,t,cls,font]=THEMES[$('theme').value]||THEMES[0], s=$('sheet').style;
  s.setProperty('--p',p);s.setProperty('--a',a);s.setProperty('--t',t);
- s.setProperty('--font',font||'Arial,Helvetica,sans-serif');
+ s.setProperty('--font',font||"'Source Sans 3',Arial,sans-serif");
  $('sheet').className=cls||'';
  document.querySelector('header').style.backgroundImage=$('theme').value==='3'?`linear-gradient(100deg,${p},${a})`:'';
  refresh();
@@ -190,6 +304,20 @@ function addItem(d='',q=1,p=''){
  r.querySelector('button').onclick=()=>{r.remove();calc()};
  calc();
 }
+let lastTotal=0;
+/* Indian numbering: Crore, Lakh, Thousand */
+function words(amount){
+ const one='Zero One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen'.split(' ');
+ const ten=' , ,Twenty,Thirty,Forty,Fifty,Sixty,Seventy,Eighty,Ninety'.split(',');
+ const say=n=>{
+  if(n<20)return one[n];
+  if(n<100)return ten[Math.floor(n/10)]+(n%10?' '+one[n%10]:'');
+  const [d,name]=[[1e7,'Crore'],[1e5,'Lakh'],[1e3,'Thousand'],[100,'Hundred']].find(([d])=>n>=d);
+  return say(Math.floor(n/d))+' '+name+(n%d?' '+say(n%d):'');
+ };
+ const all=Math.round(amount*100), rupees=Math.floor(all/100), paise=all%100;
+ return 'Rupees '+say(rupees)+(paise?' and '+say(paise)+' Paise':'')+' Only';
+}
 function calc(){
  let sub=0;
  for(const r of $('items').rows){
@@ -200,26 +328,33 @@ function calc(){
  const gst=Math.round(taxable*rate)/100, total=Math.round((taxable+gst)*100)/100;
  $('sub').textContent=money(sub);$('taxable').textContent=money(taxable);
  $('gstAmt').textContent=money(gst);$('total').textContent=money(total);
- $('warn').textContent=disc>sub?'Discount is more than Subtotal. Please check.':'';
+ const paid=Math.round(num($('paid').value)*100)/100, due=Math.max(0,Math.round((total-paid)*100)/100);
+ lastTotal=total;
+ $('status').value=paid<=0?'Unpaid':paid<total?'Partially Paid':'Paid';
+ $('bal').textContent=money(due);$('words').textContent=words(total);
+ for(const id of ['paid','payDate','payMethod'])$(id).parentElement.classList.toggle('opt',!$(id).value);
+ $('warn').textContent=disc>sub?'Discount is more than Subtotal. Please check.':paid>total?'Amount Paid is more than Grand Total. Please check.':'';
  document.title='Invoice '+$('invNo').value;
- drawQR(total);refresh();
+ drawQR(due,total);refresh();
 }
-function drawQR(total){
+function drawQR(due,total){
  const id=$('upi').value.trim(), box=$('qr'), text=$('qrText');
  box.innerHTML='';
  if(!id){text.textContent='Enter UPI ID to show payment QR';return}
  if(!/^[\w.\-]+@[\w.\-]+$/.test(id)){text.textContent='Invalid UPI ID (example: name@bank)';return}
  if(!total){text.textContent='Add items to show payment QR';return}
+ if(!due){text.textContent='Fully paid. No payment due.';return}
  const enc=encodeURIComponent;
- const uri=`upi://pay?pa=${enc(id).replace('%40','@')}&pn=${enc($('holder').value||$('bName').value)}&am=${total.toFixed(2)}&cu=INR&tn=${enc($('invNo').value)}`;
+ const uri=`upi://pay?pa=${enc(id).replace('%40','@')}&pn=${enc($('holder').value||$('bName').value)}&am=${due.toFixed(2)}&cu=INR&tn=${enc($('invNo').value)}`;
  box.dataset.uri=uri;
  if(typeof qrcode==='undefined'){text.textContent='QR needs internet. Pay using the UPI ID.';return}
- try{const q=qrcode(0,'M');q.addData(uri);q.make();box.innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});text.textContent='Scan to pay '+money(total)}
+ try{const q=qrcode(0,'M');q.addData(uri);q.make();box.innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});text.textContent='Scan to pay '+money(due)}
  catch(e){text.textContent='Details too long for QR. Shorten name or invoice number.'}
 }
 function refresh(){
  document.querySelectorAll('#sheet textarea').forEach(fit);
- document.querySelectorAll('#sheet input').forEach(e=>e.classList.toggle('blank',!e.value));
+ document.querySelectorAll('#sheet input,#sheet select.cty').forEach(e=>e.classList.toggle('blank',!e.value));
+ showPhones();
 }
 function setDue(){
  if(!$('invDate').value)return;
@@ -227,57 +362,168 @@ function setDue(){
  $('dueDate').value=d.toISOString().slice(0,10);
 }
 function fill(data){
+ data=upgrade(data);
+ const wasPaid=data.status==='Paid'&&!data.paid; /* older drafts had no paid amount */
  FIELDS.forEach(id=>$(id).value=data[id]??'');
  if(!data.status)$('status').value='Unpaid';
  $('items').innerHTML='';
  (data.items||[['',1,'']]).forEach(i=>addItem(...i));
  $('theme').value=data.theme||0;
  applyTheme();calc();
+ if(wasPaid){$('paid').value=lastTotal||'';calc()}
 }
 function blank(){
  const n=new Date(), today=new Date(n-n.getTimezoneOffset()*60000).toISOString().slice(0,10);
- fill({invNo:'INV-001',invDate:today,disc:0,gst:18,notes:'Thank you for your business!'});
+ fill({bCc:'IN',cCc:'IN',bCountry:'IN',cCountry:'IN',invNo:'INV-001',invDate:today,disc:0,gst:18,notes:'Thank you for your business!'});
  setDue();refresh();
 }
-const DEMO={bName:'Purnendu Digital Store',bAddr:'12 Park Street, Kolkata, West Bengal, India - 700016',bPhone:'+91 98765 43210',bGst:'19ABCDE1234F1Z5',bEmail:'billing@purnendudigital.example',bWeb:'https://purnendudigital.example',bPan:'ABCDE1234F',
+const DEMO={bName:'Purnendu Digital Store',bAddr:'12 Park Street, Kolkata, West Bengal, India - 700016',bCountry:'IN',bCc:'IN',bPhone:'98765 43210',bGst:'19ABCDE1234F1Z5',bEmail:'billing@purnendudigital.example',bWeb:'https://purnendudigital.example',bPan:'ABCDE1234F',
 bank:'State Bank of India',holder:'Purnendu Digital Store',acc:'123456789012',ifsc:'SBIN0001234',branch:'Kolkata Main Branch',upi:'demo@upi',
-cName:'Rahul Sharma',cAddr:'Salt Lake, Sector V, Kolkata, West Bengal, India - 700091',cPhone:'+91 98765 43211',cGst:'19XYZAB5678C1Z2',cEmail:'rahul.sharma@example.com',
-invNo:'INV-001',invDate:'2026-12-12',dueDate:'2026-12-19',disc:500,gst:18,notes:'Thank you for your business!',
+cName:'Rahul Sharma',cAddr:'Salt Lake, Sector V, Kolkata, West Bengal, India - 700091',cCompany:'Sharma Traders Pvt. Ltd.',cCountry:'IN',cCc:'IN',cPhone:'98765 43211',cGst:'19XYZAB5678C1Z2',cEmail:'rahul.sharma@example.com',
+invNo:'INV-001',invDate:'2026-12-12',dueDate:'2026-12-19',disc:500,gst:18,paid:5000,payDate:'2026-12-12',payMethod:'UPI',notes:'Thank you for your business!',
 items:[['Website Design & Development',1,5000],['Logo Design Package',2,500],['Website Maintenance (1 Month)',1,1500],['SEO Setup & Optimization',1,2500]]};
+
+/* ---------- storage and backup ---------- */
+const DB='invoiceManager', STORE='invoices', FALLBACK='invoiceDraftV5';
+function db(mode,action){
+ return new Promise((ok,fail)=>{
+  const open=indexedDB.open(DB,1);
+  open.onupgradeneeded=()=>open.result.createObjectStore(STORE,{keyPath:'id'});
+  open.onerror=()=>fail(open.error);
+  open.onsuccess=()=>{
+   const d=open.result, t=d.transaction(STORE,mode), r=action(t.objectStore(STORE));
+   t.oncomplete=()=>{d.close();ok(r.result)};
+   t.onabort=()=>{d.close();fail(t.error)};
+  };
+ });
+}
+/* accept only the expected shape, so damaged data cannot break the page */
+function clean(x){
+ if(!x||typeof x!=='object'||!Array.isArray(x.items))return null;
+ const str=v=>typeof v==='string'||typeof v==='number'?String(v).slice(0,600):'';
+ const d={};
+ FIELDS.forEach(id=>d[id]=str(x[id]));
+ if(!['Unpaid','Partially Paid','Paid'].includes(d.status))d.status='Unpaid';
+ d.theme=THEMES[+x.theme]?String(+x.theme):'0';
+ d.items=x.items.filter(Array.isArray).slice(0,15).map(i=>[0,1,2].map(n=>str(i[n])));
+ return d;
+}
+function current(){
+ const d={theme:$('theme').value,items:[...$('items').rows].map(r=>['.d','.q','.p'].map(c=>r.querySelector(c).value))};
+ FIELDS.forEach(id=>d[id]=$(id).value);
+ return d;
+}
+async function loadDraft(){
+ let damaged=false;
+ const sources=[
+  ()=>JSON.parse(localStorage.getItem(FALLBACK)),
+  async()=>(await db('readonly',s=>s.get('draft')))?.data,
+  ()=>JSON.parse(localStorage.getItem(KEY))   /* old V4.2 draft */
+ ];
+ for(const read of sources){
+  try{
+   const raw=await read();
+   if(raw==null)continue;
+   const data=clean(raw);
+   if(data)return {data,damaged};
+   damaged=true;
+  }catch(e){if(e instanceof SyntaxError)damaged=true}
+ }
+ return {data:null,damaged};
+}
 
 $('sheet').addEventListener('input',e=>{
  if(e.target.type==='number'&&+e.target.value<0)e.target.value=0;
  if(e.target.id==='invDate')setDue();
+ if(e.target.id==='status'){
+  if(e.target.value==='Paid')$('paid').value=lastTotal||'';
+  else if(e.target.value==='Unpaid')$('paid').value='';
+  else{$('msg').textContent='Enter the Amount Paid.';$('paid').focus()}
+ }
  calc();
+});
+$('sheet').addEventListener('change',e=>{
+ const p=e.target.id[0];
+ if(e.target.id===p+'Country'&&e.target.value&&!$(p+'Phone').value)$(p+'Cc').value=e.target.value;
+ if(['bPhone','cPhone','bCc','cCc'].includes(e.target.id))tidyPhone(p);
+ else showPhones();
 });
 $('add').onclick=()=>addItem();
 $('theme').onchange=applyTheme;
 $('demo').onclick=()=>{if(confirm('Replace current details with demo data?'))fill({...DEMO,theme:$('theme').value})};
-$('save').onclick=()=>{
- const data={theme:$('theme').value,items:[...$('items').rows].map(r=>['.d','.q','.p'].map(c=>r.querySelector(c).value))};
- FIELDS.forEach(id=>{if(id)data[id]=$(id).value});
- try{localStorage.setItem(KEY,JSON.stringify(data));$('msg').textContent='Draft saved in this browser.'}
- catch(e){$('msg').textContent='Draft could not be saved in this browser.'}
+$('save').onclick=async()=>{
+ const data=current();
+ try{
+  await db('readwrite',s=>s.put({id:'draft',data,savedAt:new Date().toISOString()}));
+  try{localStorage.removeItem(FALLBACK)}catch(e){}
+  $('msg').textContent='Draft saved in this browser.';
+ }catch(e){
+  try{localStorage.setItem(FALLBACK,JSON.stringify(data));$('msg').textContent='Draft saved in this browser.'}
+  catch(err){$('msg').textContent='Draft could not be saved. Use Export Backup.'}
+ }
 };
-$('clear').onclick=()=>{
+$('clear').onclick=async()=>{
  if(!confirm('Clear the invoice and delete the saved draft?'))return;
- try{localStorage.removeItem(KEY)}catch(e){}
+ try{localStorage.removeItem(KEY);localStorage.removeItem(FALLBACK)}catch(e){}
+ try{await db('readwrite',s=>s.delete('draft'))}catch(e){}
  blank();$('msg').textContent='Invoice cleared.';
+};
+$('export').onclick=()=>{
+ const backup={app:'invoice-manager',version:1,exportedAt:new Date().toISOString(),invoices:[current()]};
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));
+ a.download=`invoice-backup-${($('invNo').value||'draft').replace(/[^\w-]/g,'_')}.json`;
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ $('msg').textContent='Backup file downloaded.';
+};
+$('import').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+ const f=$('file').files[0];
+ $('file').value='';
+ if(!f)return;
+ try{
+  if(f.size>2e6)throw new Error('too large');
+  const b=JSON.parse(await f.text()), data=b.app==='invoice-manager'&&clean(b.invoices?.[0]);
+  if(!data)throw new Error('wrong format');
+  if(!confirm('Replace the invoice on screen with this backup?'))return;
+  fill(data);$('msg').textContent='Backup loaded. Click Save Draft to keep it.';
+ }catch(e){$('msg').textContent='This is not a valid invoice backup file. Nothing was changed.'}
 };
 /* shrink only if content is taller than one A4 page */
 addEventListener('beforeprint',()=>{
- const s=$('sheet');document.body.classList.add('p');s.style.zoom=1;s.style.minHeight='0';refresh();
- const page=295*96/25.4;
- if(s.scrollHeight>page+2)s.style.zoom=(page/s.scrollHeight)*.98;
+ const s=$('sheet'), page=295*96/25.4;
+ document.body.classList.add('p');
+ let z=1;
+ s.style.zoom=1;s.style.minHeight='0';
+ /* if content is too tall, shrink the text but keep the full A4 width */
+ for(let i=0;i<4;i++){
+  s.style.width=(210/z)+'mm';refresh();
+  if(s.scrollHeight*z>page+1)z=page/s.scrollHeight*.995;
+ }
+ s.style.width=(210/z)+'mm';s.style.minHeight=(295/z)+'mm';s.style.zoom=z;
 });
-addEventListener('afterprint',()=>{document.body.classList.remove('p');$('sheet').style.zoom=$('sheet').style.minHeight='';refresh()});
+addEventListener('afterprint',()=>{
+ document.body.classList.remove('p');
+ const s=$('sheet').style;s.zoom=s.width=s.minHeight='';refresh();
+});
 addEventListener('resize',refresh);
-$('print').onclick=()=>window.print();
+$('print').onclick=()=>{
+ const noName=!$('cName').value.trim(), badPhone=!checkPhone('b').ok||!checkPhone('c').ok;
+ const overPaid=num($('paid').value)>lastTotal;
+ $('cName').classList.toggle('bad',noName);
+ if(noName||badPhone||overPaid){
+  $('msg').textContent=[noName&&'Enter the Customer Name.',badPhone&&'Correct the phone number marked in red.',overPaid&&'Amount Paid is more than Grand Total.'].filter(Boolean).join(' ');
+  scrollTo(0,0);return;
+ }
+ window.print();
+};
 
-let draft=null;
-try{draft=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(draft){fill(draft);$('msg').textContent='Saved draft restored.'}else blank();
+blank();
+loadDraft().then(({data,damaged})=>{
+ if(data){fill(data);$('msg').textContent='Saved draft restored.'}
+ else if(damaged)$('msg').textContent='Saved draft is damaged, so a blank invoice is shown.';
+});
 </script>
 </body>
 </html>
-    
