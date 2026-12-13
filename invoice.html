@@ -630,35 +630,79 @@ async function loadCloudInvoice(invoiceId){
  $('saveCloud').disabled=true;
  try{
   const result=await companyApiRequest({action:'getInvoice',invoiceId});
-  const root=result.data?.invoice||result.data?.record||result.data?.data||result.data||{};
-  const customer=root.customer||root.customerDetails||{};
-  const items=Array.isArray(root.items)?root.items.map(item=>[
-   item.description??item.name??'',
-   item.quantity??1,
-   item.rate??item.unitPrice??item.price??''
-  ]):[['',1,'']];
-  const data={
-   invNo:root.invoiceNumber??root.invoiceNo??'',
-   invDate:root.invoiceDate??root.date??'',
-   dueDate:root.dueDate??'',
-   cName:customer.name??root.customerName??'',
-   cEmail:customer.email??root.customerEmail??'',
-   cPhone:customer.phone??root.customerPhone??'',
-   cAddr:customer.address??root.customerAddress??'',
-   disc:root.discount??0,
-   gst:root.gstRate??root.gstPercentage??0,
-   paid:root.amountPaid??root.paid??0,
-   items,
-   notes:root.notes??''
+  const responseData=result.data||{};
+  const root=responseData.invoice||responseData.record||responseData.invoiceData||responseData.data||responseData;
+  const customer=root.customer||root.customerDetails||root.billTo||{};
+  const sourceItems=root.items||root.lineItems||root.invoiceItems;
+  if(!Array.isArray(sourceItems)||!sourceItems.length){
+   throw new Error('Invoice details or item rows were not returned. No blank invoice was loaded.');
+  }
+  const pick=(obj,keys,fallback='')=>{
+   for(const key of keys){
+    const value=obj?.[key];
+    if(value!==undefined&&value!==null&&value!=='')return value;
+   }
+   return fallback;
   };
-  if(!data.invNo)throw new Error('The saved invoice data format was not recognised.');
+  const rawDate=pick(root,['invoiceDate','date','Invoice Date','invoice_date']);
+  const data={
+   bName:pick(root,['businessName','companyName','sellerName']),
+   bAddr:pick(root,['businessAddress','companyAddress','sellerAddress']),
+   bCountry:pick(root,['businessCountry','companyCountry'],'IN'),
+   bCc:'IN',
+   bPhone:pick(root,['businessPhone','companyPhone','sellerPhone']),
+   bGst:pick(root,['businessGstin','companyGstin','sellerGstin']),
+   bEmail:pick(root,['businessEmail','companyEmail','sellerEmail']),
+   bWeb:pick(root,['businessWebsite','companyWebsite']),
+   bPan:pick(root,['businessPan','companyPan']),
+   invNo:pick(root,['invoiceNumber','invoiceNo','Invoice Number','invoice_number']),
+   invDate:rawDate?String(rawDate).slice(0,10):'',
+   dueDate:pick(root,['dueDate','due_date']),
+   status:pick(root,['status'],'Unpaid'),
+   cName:pick(customer,['name','customerName'],pick(root,['customerName','Customer Name'])),
+   cCompany:pick(customer,['company','companyName'],pick(root,['customerCompany'])),
+   cAddr:pick(customer,['address'],pick(root,['customerAddress'])),
+   cCountry:pick(customer,['country'],pick(root,['customerCountry'],'IN')),
+   cCc:'IN',
+   cPhone:pick(customer,['phone'],pick(root,['customerPhone'])),
+   cGst:pick(customer,['gstin','gst'],pick(root,['customerGstin'])),
+   cEmail:pick(customer,['email'],pick(root,['customerEmail'])),
+   disc:pick(root,['discount','invoiceDiscount'],0),
+   gst:pick(root,['gstRate','gstPercentage','taxRate'],0),
+   paid:pick(root,['amountPaid','paid'],0),
+   payDate:pick(root,['paymentDate','payDate']),
+   payMethod:pick(root,['paymentMethod','payMethod']),
+   notes:pick(root,['notes','terms']),
+   bank:pick(root,['bankName']),
+   holder:pick(root,['accountHolder']),
+   acc:pick(root,['accountNumber']),
+   ifsc:pick(root,['ifsc']),
+   branch:pick(root,['branch']),
+   upi:pick(root,['upiId']),
+   items:sourceItems.map(item=>[
+    pick(item,['description','name','itemName']),
+    pick(item,['quantity','qty'],1),
+    pick(item,['rate','unitPrice','price'],0)
+   ])
+  };
+  if(!data.invNo||!data.invDate||!data.cName||data.items.some(item=>!String(item[0]).trim())){
+   throw new Error('The saved invoice is missing required fields. No blank or incomplete invoice was loaded.');
+  }
   fill(data);
   cloudInvoiceId=invoiceId;
   $('saveCloud').textContent='Update in Google Sheets';
-  $('msg').textContent='Saved invoice loaded. Make changes and click Update in Google Sheets.';
+  if(responseData.canUpdate===false||root.canUpdate===false){
+   $('saveCloud').disabled=true;
+   $('msg').textContent=responseData.updateBlockedReason||root.updateBlockedReason||'This invoice is view-only. The server does not allow it to be updated.';
+  }else{
+   $('msg').textContent='Saved invoice loaded. Review the details before updating.';
+  }
  }catch(error){
   $('msg').textContent='Could not open saved invoice: '+(error.message||'Unknown error');
- }finally{$('saveCloud').disabled=false}
+ }finally{
+  if($('msg').textContent.includes('view-only'))$('saveCloud').disabled=true;
+  else $('saveCloud').disabled=false;
+ }
 }
 const cloudId=new URLSearchParams(location.search).get('invoiceId');
 loadDraft().then(async({data,damaged})=>{
