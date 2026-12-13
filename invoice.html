@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice</title>
+<style>
+:root{--p:#17365d;--a:#2f6fb2;--t:#eef3f9;--font:Arial,Helvetica,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#dfe3e8;font:12px/1.35 Arial,Helvetica,sans-serif;color:#1d232b}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px}
+.bar button,.bar select,#add{padding:8px 12px;border:1px solid #8a96a3;border-radius:6px;background:#fff;color:#1d232b;cursor:pointer;font-size:13px}
+.bar .main{background:#17365d;color:#fff}
+.hint{text-align:center;padding:0 10px 10px}
+#sheet{width:210mm;min-height:296mm;margin:0 auto 20px;background:#fff;padding:11mm;display:flex;flex-direction:column;gap:10px;font-family:var(--font)}
+.row{display:flex;gap:18px;justify-content:space-between}
+.row>*{flex:1;min-width:0}
+input,textarea,select.f{width:100%;font:inherit;color:inherit;background:#e3f2ff;border:1px solid #6ba8dc;border-radius:3px;padding:1px 4px}
+textarea{resize:none;overflow:hidden;display:block}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid #ff9800;outline-offset:1px}
+.kv{display:grid;grid-template-columns:100px minmax(0,1fr);gap:2px 8px;align-items:start;margin-top:2px}
+.kv label{padding-top:2px;color:#59636e}
+header{padding-bottom:9px;border-bottom:3px solid var(--p)}
+#bName{font-size:22px;font-weight:700;color:var(--p)}
+h1{font-size:30px;letter-spacing:2px;color:var(--p);text-align:right;margin-bottom:4px}
+h2{font-size:13px;color:var(--a);margin-bottom:3px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{background:var(--p);color:#fff;padding:6px;text-align:right}
+th:first-child,td:first-child{text-align:left;width:50%}
+td{padding:3px;border-bottom:1px solid #d5dbe2;text-align:right;vertical-align:top;overflow-wrap:anywhere}
+tbody tr:nth-child(even){background:var(--t)}
+td input{text-align:right}
+th.x,td.x{width:28px}
+.x button{border:0;background:#fdd;color:#900;border-radius:3px;cursor:pointer;width:20px}
+#add{align-self:flex-start}
+.totals{max-width:290px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 6px}
+.line input{width:110px;text-align:right}
+.grand{background:var(--p);color:#fff;font-size:16px;font-weight:700;padding:7px 6px;margin-top:3px}
+.box{background:var(--t);border-left:4px solid var(--a);padding:8px 10px}
+.pay{break-inside:avoid;align-items:flex-start}
+.qr{flex:0 0 132px;text-align:center}
+#qr svg{width:120px;height:120px;background:#fff;display:block;margin:auto}
+.end{margin-top:auto;align-items:flex-end;break-inside:avoid}
+.sign{flex:0 0 190px;text-align:center;padding-top:52px}
+.sign div{border-top:1px solid #333;padding-top:4px}
+#warn{color:#b00020;font-size:11px}
+/* theme styles */
+.band header{background:var(--p);color:#fff;padding:12px;border:0}
+.band header h1,.band header #bName{color:#fff}
+.band header label{color:#fff}
+.band header input,.band header textarea,.band header select{color:#1d232b}
+.side{border-left:9px solid var(--p)}
+.top{border-top:10px solid var(--a)}
+.grid td,.grid th{border:1px solid #9aa5b1}
+.minimal th{background:none;color:var(--p);border-bottom:2px solid var(--p)}
+.minimal .box{background:none}
+@media screen and (max-width:820px){
+ body:not(.p) #sheet{width:100%;padding:12px}
+ body:not(.p) .row{flex-direction:column}
+ body:not(.p) .totals{max-width:none}
+ body:not(.p) .sign,body:not(.p) .qr{flex-basis:auto;width:100%}
+ body:not(.p) th:first-child,body:not(.p) td:first-child{width:38%}
+ body:not(.p) td,body:not(.p) th{font-size:10px;padding:3px 1px}
+}
+@page{size:A4 portrait;margin:0}
+@media print{
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{background:#fff}
+ .bar,.hint,#add,.x,#warn{display:none!important}
+ #sheet{margin:0;width:210mm;min-height:295mm}
+ input,textarea,select.f{background:transparent!important;border-color:transparent!important;outline:0!important;appearance:none;-webkit-appearance:none}
+ .band header input,.band header textarea,.band header select{color:#fff}
+ input::placeholder,textarea::placeholder{color:transparent}
+ input::-webkit-inner-spin-button,input::-webkit-calendar-picker-indicator{display:none}
+ input.blank{visibility:hidden}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+ <label>Theme <select id="theme"></select></label>
+ <button id="demo">Load Demo</button>
+ <button id="save">Save Draft</button>
+ <button id="clear">Clear Invoice</button>
+ <button id="print" class="main">Print / Save PDF</button>
+</div>
+<p class="hint">Click the highlighted fields to enter or edit information. <b id="msg" role="status"></b></p>
+
+<main id="sheet">
+<header class="row">
+ <div>
+  <textarea id="bName" rows="1" placeholder="Business Name" aria-label="Business Name"></textarea>
+  <div class="kv" data-f="bAddr:Address,bPhone:Phone,bGst:GSTIN,bEmail:Email,bWeb:Website,bPan:PAN"></div>
+ </div>
+ <div>
+  <h1>INVOICE</h1>
+  <div class="kv">
+   <label for="invNo">Invoice No.</label><textarea id="invNo" rows="1"></textarea>
+   <label for="invDate">Invoice Date</label><input type="date" id="invDate">
+   <label for="dueDate">Due Date</label><input type="date" id="dueDate">
+   <label for="status">Status</label><select id="status" class="f"><option>Unpaid</option><option>Partially Paid</option><option>Paid</option></select>
+  </div>
+ </div>
+</header>
+
+<section><h2>BILL TO</h2><div class="kv" data-f="cName:Name,cAddr:Address,cPhone:Phone,cGst:GSTIN,cEmail:Email"></div></section>
+
+<table>
+ <thead><tr><th>Description</th><th>Quantity</th><th>Unit Price</th><th>Total Amount</th><th class="x"></th></tr></thead>
+ <tbody id="items"></tbody>
+</table>
+<button id="add">+ Add Item</button>
+
+<div class="row">
+ <div><h2>Notes</h2><textarea id="notes" rows="2"></textarea></div>
+ <div class="totals">
+  <div class="line">Subtotal <b id="sub"></b></div>
+  <div class="line">Discount (₹) <input type="number" id="disc" min="0" step="any" aria-label="Discount"></div>
+  <div class="line">Taxable Amount <b id="taxable"></b></div>
+  <div class="line">GST (%) <input type="number" id="gst" min="0" max="100" step="any" aria-label="GST percentage"></div>
+  <div class="line">GST Amount <b id="gstAmt"></b></div>
+  <div class="line grand">Grand Total <span id="total"></span></div>
+  <div id="warn"></div>
+ </div>
+</div>
+
+<div class="row pay box">
+ <div><h2>Bank Transfer Details</h2><div class="kv" data-f="bank:Bank Name,holder:Account Holder,acc:Account Number,ifsc:IFSC,branch:Branch,upi:UPI ID"></div></div>
+ <div class="qr"><div id="qr"></div><div id="qrText"></div></div>
+</div>
+
+<div class="row end">
+ <div></div>
+ <div class="sign"><div>Authorized Signature</div></div>
+</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), KEY='invoiceDraftV42';
+const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(n);
+const num=v=>Math.max(0,parseFloat(v)||0);
+
+document.querySelectorAll('[data-f]').forEach(box=>box.dataset.f.split(',').forEach(s=>{
+ const [id,label]=s.split(':');
+ box.insertAdjacentHTML('beforeend',`<label for="${id}">${label}</label><textarea id="${id}" rows="1"></textarea>`);
+}));
+const FIELDS=[...document.querySelectorAll('#sheet input,#sheet textarea,#sheet select')].map(e=>e.id);
+
+/* name, primary, accent, tint, style, font */
+const S='Georgia,serif';
+const THEMES=[
+['Corporate Classic','#17365d','#2f6fb2','#eef3f9',''],
+['Luxury Gold','#3b2f12','#a8821f','#faf5e6','top',S],
+['Swiss Minimal','#111111','#d0021b','#f5f5f5','minimal'],
+['Gradient Modern','#4338ca','#db2777','#f5f0ff','band'],
+['Executive Black','#151515','#666666','#f0f0f0','band'],
+['Royal Purple','#4c1d75','#8b46c1','#f4edfa','side'],
+['Fresh Mint','#0f6b57','#2fb38f','#eaf8f3','top'],
+['Terracotta Style','#8c3b22','#c8643f','#fbeee8','side',S],
+['Nordic Clean','#2e4756','#6c94a8','#eef3f5','minimal'],
+['Professional Grid','#1f3a4d','#3c7a99','#edf4f7','grid'],
+['Ocean Blue','#075985','#0284c7','#e8f6fd','band'],
+['Forest Ledger','#1e4d2b','#4d8b4a','#eef6ec','grid',S],
+['Crimson Edge','#8a1028','#c92a45','#fcecef','side'],
+['Slate Pro','#334155','#64748b','#f1f5f9','top'],
+['Teal Studio','#115e59','#0d9488','#e6f7f5','band'],
+['Navy Copper','#14213d','#b66a2c','#f8f0e8','top',S],
+['Plum Editorial','#5b2245','#a2467d','#f9edf4','minimal',S],
+['Amber Trade','#6b3f00','#d18b00','#fff6df','side'],
+['Indigo Grid','#312e81','#6366f1','#eef0ff','grid'],
+['Mono Print','#000000','#444444','#f2f2f2','minimal']];
+THEMES.forEach((t,i)=>$('theme').add(new Option(t[0],i)));
+function applyTheme(){
+ const [,p,a,t,cls,font]=THEMES[$('theme').value]||THEMES[0], s=$('sheet').style;
+ s.setProperty('--p',p);s.setProperty('--a',a);s.setProperty('--t',t);
+ s.setProperty('--font',font||'Arial,Helvetica,sans-serif');
+ $('sheet').className=cls||'';
+ document.querySelector('header').style.backgroundImage=$('theme').value==='3'?`linear-gradient(100deg,${p},${a})`:'';
+ refresh();
+}
+
+function fit(e){e.style.height='0';e.style.height=(e.scrollHeight+2)+'px'}
+function addItem(d='',q=1,p=''){
+ if($('items').rows.length>=15){$('msg').textContent='Maximum 15 items, so the invoice stays on one page.';return}
+ const r=$('items').insertRow();
+ r.innerHTML=`<td><textarea class="d" rows="1" aria-label="Description"></textarea></td><td><input class="q" type="number" min="0" step="any" aria-label="Quantity"></td><td><input class="p" type="number" min="0" step="any" aria-label="Unit price"></td><td class="amt"></td><td class="x"><button aria-label="Remove item">×</button></td>`;
+ r.querySelector('.d').value=d;r.querySelector('.q').value=q;r.querySelector('.p').value=p;
+ r.querySelector('button').onclick=()=>{r.remove();calc()};
+ calc();
+}
+function calc(){
+ let sub=0;
+ for(const r of $('items').rows){
+  const v=Math.round(num(r.querySelector('.q').value)*num(r.querySelector('.p').value)*100)/100;
+  r.querySelector('.amt').textContent=money(v);sub+=v;
+ }
+ const disc=num($('disc').value), taxable=Math.max(0,sub-disc), rate=Math.min(100,num($('gst').value));
+ const gst=Math.round(taxable*rate)/100, total=Math.round((taxable+gst)*100)/100;
+ $('sub').textContent=money(sub);$('taxable').textContent=money(taxable);
+ $('gstAmt').textContent=money(gst);$('total').textContent=money(total);
+ $('warn').textContent=disc>sub?'Discount is more than Subtotal. Please check.':'';
+ document.title='Invoice '+$('invNo').value;
+ drawQR(total);refresh();
+}
+function drawQR(total){
+ const id=$('upi').value.trim(), box=$('qr'), text=$('qrText');
+ box.innerHTML='';
+ if(!id){text.textContent='Enter UPI ID to show payment QR';return}
+ if(!/^[\w.\-]+@[\w.\-]+$/.test(id)){text.textContent='Invalid UPI ID (example: name@bank)';return}
+ if(!total){text.textContent='Add items to show payment QR';return}
+ const enc=encodeURIComponent;
+ const uri=`upi://pay?pa=${enc(id).replace('%40','@')}&pn=${enc($('holder').value||$('bName').value)}&am=${total.toFixed(2)}&cu=INR&tn=${enc($('invNo').value)}`;
+ box.dataset.uri=uri;
+ if(typeof qrcode==='undefined'){text.textContent='QR needs internet. Pay using the UPI ID.';return}
+ try{const q=qrcode(0,'M');q.addData(uri);q.make();box.innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});text.textContent='Scan to pay '+money(total)}
+ catch(e){text.textContent='Details too long for QR. Shorten name or invoice number.'}
+}
+function refresh(){
+ document.querySelectorAll('#sheet textarea').forEach(fit);
+ document.querySelectorAll('#sheet input').forEach(e=>e.classList.toggle('blank',!e.value));
+}
+function setDue(){
+ if(!$('invDate').value)return;
+ const d=new Date($('invDate').value+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+7);
+ $('dueDate').value=d.toISOString().slice(0,10);
+}
+function fill(data){
+ FIELDS.forEach(id=>$(id).value=data[id]??'');
+ if(!data.status)$('status').value='Unpaid';
+ $('items').innerHTML='';
+ (data.items||[['',1,'']]).forEach(i=>addItem(...i));
+ $('theme').value=data.theme||0;
+ applyTheme();calc();
+}
+function blank(){
+ const n=new Date(), today=new Date(n-n.getTimezoneOffset()*60000).toISOString().slice(0,10);
+ fill({invNo:'INV-001',invDate:today,disc:0,gst:18,notes:'Thank you for your business!'});
+ setDue();refresh();
+}
+const DEMO={bName:'Purnendu Digital Store',bAddr:'12 Park Street, Kolkata, West Bengal, India - 700016',bPhone:'+91 98765 43210',bGst:'19ABCDE1234F1Z5',bEmail:'billing@purnendudigital.example',bWeb:'https://purnendudigital.example',bPan:'ABCDE1234F',
+bank:'State Bank of India',holder:'Purnendu Digital Store',acc:'123456789012',ifsc:'SBIN0001234',branch:'Kolkata Main Branch',upi:'demo@upi',
+cName:'Rahul Sharma',cAddr:'Salt Lake, Sector V, Kolkata, West Bengal, India - 700091',cPhone:'+91 98765 43211',cGst:'19XYZAB5678C1Z2',cEmail:'rahul.sharma@example.com',
+invNo:'INV-001',invDate:'2026-12-12',dueDate:'2026-12-19',disc:500,gst:18,notes:'Thank you for your business!',
+items:[['Website Design & Development',1,5000],['Logo Design Package',2,500],['Website Maintenance (1 Month)',1,1500],['SEO Setup & Optimization',1,2500]]};
+
+$('sheet').addEventListener('input',e=>{
+ if(e.target.type==='number'&&+e.target.value<0)e.target.value=0;
+ if(e.target.id==='invDate')setDue();
+ calc();
+});
+$('add').onclick=()=>addItem();
+$('theme').onchange=applyTheme;
+$('demo').onclick=()=>{if(confirm('Replace current details with demo data?'))fill({...DEMO,theme:$('theme').value})};
+$('save').onclick=()=>{
+ const data={theme:$('theme').value,items:[...$('items').rows].map(r=>['.d','.q','.p'].map(c=>r.querySelector(c).value))};
+ FIELDS.forEach(id=>{if(id)data[id]=$(id).value});
+ try{localStorage.setItem(KEY,JSON.stringify(data));$('msg').textContent='Draft saved in this browser.'}
+ catch(e){$('msg').textContent='Draft could not be saved in this browser.'}
+};
+$('clear').onclick=()=>{
+ if(!confirm('Clear the invoice and delete the saved draft?'))return;
+ try{localStorage.removeItem(KEY)}catch(e){}
+ blank();$('msg').textContent='Invoice cleared.';
+};
+/* shrink only if content is taller than one A4 page */
+addEventListener('beforeprint',()=>{
+ const s=$('sheet');document.body.classList.add('p');s.style.zoom=1;s.style.minHeight='0';refresh();
+ const page=295*96/25.4;
+ if(s.scrollHeight>page+2)s.style.zoom=(page/s.scrollHeight)*.98;
+});
+addEventListener('afterprint',()=>{document.body.classList.remove('p');$('sheet').style.zoom=$('sheet').style.minHeight='';refresh()});
+addEventListener('resize',refresh);
+$('print').onclick=()=>window.print();
+
+let draft=null;
+try{draft=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(draft){fill(draft);$('msg').textContent='Saved draft restored.'}else blank();
+</script>
+</body>
+</html>
+    
