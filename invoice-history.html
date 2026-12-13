@@ -71,6 +71,7 @@ function render(){
   for(const value of cells){const td=document.createElement('td');td.textContent=String(value);tr.appendChild(td)}
   const td=document.createElement('td'),actions=document.createElement('div');actions.className='row-actions';
   const view=document.createElement('button');view.textContent='View';view.onclick=()=>viewInvoice(id,x);actions.appendChild(view);
+  if(id){const edit=document.createElement('button');edit.textContent='Edit';edit.className='secondary';edit.onclick=()=>{location.href='./invoice.html?invoiceId='+encodeURIComponent(id)};actions.appendChild(edit)}
   if(sessionStorage.getItem('companyInvoiceRole')==='OWNER'&&id){const del=document.createElement('button');del.className='danger';del.textContent='Delete';del.onclick=()=>deleteInvoice(id,num);actions.appendChild(del)}
   td.appendChild(actions);tr.appendChild(td);$('rows').appendChild(tr);
  }
