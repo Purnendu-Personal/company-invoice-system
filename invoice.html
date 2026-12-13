@@ -645,16 +645,7 @@ async function loadCloudInvoice(invoiceId){
    return fallback;
   };
   const rawDate=pick(root,['invoiceDate','date','Invoice Date','invoice_date']);
-  const data={
-   bName:pick(root,['businessName','companyName','sellerName']),
-   bAddr:pick(root,['businessAddress','companyAddress','sellerAddress']),
-   bCountry:pick(root,['businessCountry','companyCountry'],'IN'),
-   bCc:'IN',
-   bPhone:pick(root,['businessPhone','companyPhone','sellerPhone']),
-   bGst:pick(root,['businessGstin','companyGstin','sellerGstin']),
-   bEmail:pick(root,['businessEmail','companyEmail','sellerEmail']),
-   bWeb:pick(root,['businessWebsite','companyWebsite']),
-   bPan:pick(root,['businessPan','companyPan']),
+  const data={...current(),
    invNo:pick(root,['invoiceNumber','invoiceNo','Invoice Number','invoice_number']),
    invDate:rawDate?String(rawDate).slice(0,10):'',
    dueDate:pick(root,['dueDate','due_date']),
@@ -673,12 +664,6 @@ async function loadCloudInvoice(invoiceId){
    payDate:pick(root,['paymentDate','payDate']),
    payMethod:pick(root,['paymentMethod','payMethod']),
    notes:pick(root,['notes','terms']),
-   bank:pick(root,['bankName']),
-   holder:pick(root,['accountHolder']),
-   acc:pick(root,['accountNumber']),
-   ifsc:pick(root,['ifsc']),
-   branch:pick(root,['branch']),
-   upi:pick(root,['upiId']),
    items:sourceItems.map(item=>[
     pick(item,['description','name','itemName']),
     pick(item,['quantity','qty'],1),
@@ -691,22 +676,23 @@ async function loadCloudInvoice(invoiceId){
   fill(data);
   cloudInvoiceId=invoiceId;
   $('saveCloud').textContent='Update in Google Sheets';
-  if(responseData.canUpdate===false||root.canUpdate===false){
+  const updateAllowed=responseData.canUpdate!==false&&root.canUpdate!==false;
+  if(!updateAllowed){
    $('saveCloud').disabled=true;
    $('msg').textContent=responseData.updateBlockedReason||root.updateBlockedReason||'This invoice is view-only. The server does not allow it to be updated.';
   }else{
+   $('saveCloud').disabled=false;
    $('msg').textContent='Saved invoice loaded. Review the details before updating.';
   }
  }catch(error){
   $('msg').textContent='Could not open saved invoice: '+(error.message||'Unknown error');
  }finally{
-  if($('msg').textContent.includes('view-only'))$('saveCloud').disabled=true;
-  else $('saveCloud').disabled=false;
+  if(!$('msg').textContent.startsWith('This invoice is view-only'))$('saveCloud').disabled=false;
  }
 }
 const cloudId=new URLSearchParams(location.search).get('invoiceId');
 loadDraft().then(async({data,damaged})=>{
- if(cloudId){await loadCloudInvoice(cloudId);return}
+ if(cloudId){if(data)fill(data);await loadCloudInvoice(cloudId);return}
  if(data){fill(data);$('msg').textContent='Saved draft restored.'}
  else if(damaged)$('msg').textContent='Saved draft is damaged, so a blank invoice is shown.';
 });
