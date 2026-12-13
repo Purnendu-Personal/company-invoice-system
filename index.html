@@ -107,19 +107,45 @@
             "Please sign in with Google.";
     }
 
-    function handleGoogleLogin(response) {
+    async function handleGoogleLogin(response) {
 
-        googleIdToken = response.credential;
+    const status = document.getElementById("status");
 
-        if (!googleIdToken) {
-            document.getElementById("status").textContent =
-                "Google Sign-In failed.";
-            return;
+    status.textContent = "Verifying your Google account...";
+
+    try {
+        const result = await fetch(
+            "https://company-invoice-api.purnendubiswas-personal.workers.dev/",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    idToken: response.credential
+                })
+            }
+        );
+
+        const data = await result.json();
+
+        if (!result.ok || data.status !== "SUCCESS") {
+            throw new Error(
+                data.message || "Authentication failed."
+            );
         }
 
-        document.getElementById("status").textContent =
-            "Google account selected. Server verification is pending.";
+        status.textContent =
+            "Welcome " + data.user.name +
+            "! Role: " + data.user.role;
+
+    } catch (error) {
+
+        status.textContent =
+            "Login failed: " + error.message;
+
     }
+}
 </script>
 
 </body>
