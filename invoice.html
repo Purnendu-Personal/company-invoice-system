@@ -130,6 +130,7 @@ body.p .ph span{display:inline}
  <label>Theme <select id="theme"></select></label>
  <button id="demo">Load Demo</button>
  <button id="save">Save Draft</button>
+  <button id="saveCloud" class="main">Save to Google Sheets</button>
  <button id="clear">Clear Invoice</button>
  <button id="export">Export Backup</button>
  <button id="import">Import Backup</button>
@@ -452,6 +453,35 @@ function current(){
  FIELDS.forEach(id=>d[id]=$(id).value);
  return d;
 }
+
+// Cloud invoice ID is kept for this editor session so repeated saves update
+// the same invoice instead of creating a duplicate invoice number.
+let cloudInvoiceId = null;
+function buildCompanyInvoice(data){
+ return {
+  invoiceNumber: data.invNo,
+  invoiceDate: data.invDate,
+  dueDate: data.dueDate,
+  customer: {
+   name: data.cName,
+   email: data.cEmail,
+   phone: data.cPhone,
+   address: data.cAddr
+  },
+  discount: data.disc,
+  gstRate: data.gst,
+  amountPaid: data.paid,
+  pdfUrl: '',
+  items: data.items.map(item => ({
+   description: item[0],
+   quantity: item[1],
+   rate: item[2],
+   discount: 0,
+   hsn: '',
+   unit: 'unit'
+  }))
+ };
+}
 async function loadDraft(){
  let damaged=false;
  const sources=[
@@ -501,11 +531,47 @@ $('save').onclick=async()=>{
   catch(err){$('msg').textContent='Draft could not be saved. Use Export Backup.'}
  }
 };
+
+$('saveCloud').onclick=async()=>{
+ const button=$('saveCloud');
+ const data=current();
+ const invoice=buildCompanyInvoice(data);
+ if(!invoice.invoiceNumber.trim()){
+  $('msg').textContent='Enter an Invoice Number before saving.';
+  $('invNo').focus();return;
+ }
+ if(!invoice.customer.name.trim()){
+  $('msg').textContent='Enter the Customer Name before saving.';
+  $('cName').focus();return;
+ }
+ if(!invoice.items.length || invoice.items.some(item => !String(item.description).trim())){
+  $('msg').textContent='Add at least one item and enter its description.';
+  return;
+ }
+ button.disabled=true;
+ button.textContent=cloudInvoiceId?'Updating...':'Saving...';
+ try{
+  const result=cloudInvoiceId
+   ? await companyApiRequest({action:'updateInvoice',invoiceId:cloudInvoiceId,invoice})
+   : await companyApiRequest({action:'saveInvoice',invoice});
+  if(!cloudInvoiceId) cloudInvoiceId=result.data.invoiceId;
+  button.textContent='Update in Google Sheets';
+  $('msg').textContent='Invoice saved successfully in Google Sheets. Invoice No: '+result.data.invoiceNumber;
+ }catch(error){
+  $('msg').textContent='Cloud save failed: '+(error.message||'Unknown error')+' You can still use Save Draft.';
+  button.textContent=cloudInvoiceId?'Update in Google Sheets':'Save to Google Sheets';
+ }finally{
+  button.disabled=false;
+ }
+};
 $('clear').onclick=async()=>{
  if(!confirm('Clear the invoice and delete the saved draft?'))return;
  try{localStorage.removeItem(KEY);localStorage.removeItem(FALLBACK)}catch(e){}
  try{await db('readwrite',s=>s.delete('draft'))}catch(e){}
- blank();$('msg').textContent='Invoice cleared.';
+ blank();
+ cloudInvoiceId=null;
+ $('saveCloud').textContent='Save to Google Sheets';
+ $('msg').textContent='Invoice cleared.';
 };
 $('export').onclick=()=>{
  const backup={app:'invoice-manager',version:1,exportedAt:new Date().toISOString(),invoices:[current()]};
