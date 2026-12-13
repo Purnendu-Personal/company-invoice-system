@@ -56,6 +56,12 @@ header {
 }
 
 header h2 { margin: 0; }
+.header-caption { margin-top: 5px; color: #cbd5e1; font-size: 10px; letter-spacing: 1.5px; }
+.header-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.user-info { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.role-separator { opacity: .55; }
+.logout-btn { background: transparent; color: white; border: 1px solid #8290a4; padding: 9px 14px; border-radius: 6px; cursor: pointer; }
+.logout-btn:hover { background: rgba(255,255,255,.12); }
 
 .user-info { font-size: 14px; }
 
@@ -71,9 +77,15 @@ header h2 { margin: 0; }
 
 .dashboard-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
     gap: 18px;
 }
+.card { min-height: 220px; display: flex; flex-direction: column; align-items: flex-start; }
+.card p { color: #667085; line-height: 1.55; flex: 1; }
+.card-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 10px; background: #edf2f8; color: #24344d; font-size: 24px; margin-bottom: 16px; }
+.card-primary { border: 1px solid #c5d4e7; }
+.card-primary .card-icon { background: #24344d; color: white; }
+.feature-status { display: inline-block; margin-top: 12px; padding: 6px 9px; border-radius: 5px; background: #f2f4f7; color: #667085; font-size: 12px; font-weight: 600; }
 
 .card {
     background: white;
@@ -147,9 +159,10 @@ input, select {
 }
 
 @media(max-width:600px) {
-    header { padding: 18px; }
+    header { padding: 18px; align-items: flex-start; }
+    .header-actions { width: 100%; justify-content: space-between; }
     .container { width: 94%; }
-    .section { padding: 17px; }
+    .card { min-height: 190px; }
 }
 </style>
 </head>
@@ -169,10 +182,17 @@ input, select {
 <div id="dashboard" class="hidden">
 
 <header>
-    <h2>Company Invoice System</h2>
-    <div class="user-info">
-        <span id="userName"></span> |
-        <span id="userRole"></span>
+    <div>
+        <h2>Company Invoice System</h2>
+        <div class="header-caption">INVOICE MANAGEMENT WORKSPACE</div>
+    </div>
+    <div class="header-actions">
+        <div class="user-info">
+            <span id="userName"></span>
+            <span class="role-separator">·</span>
+            <span id="userRole"></span>
+        </div>
+        <button class="logout-btn" onclick="logout()">Sign Out</button>
     </div>
 </header>
 
@@ -185,47 +205,49 @@ input, select {
 
     <div class="dashboard-grid">
 
-        <div class="card">
+        <div class="card card-primary">
+            <div class="card-icon" aria-hidden="true">＋</div>
             <h3>Create New Invoice</h3>
-            <p>Create and calculate a new invoice.</p>
-            <button onclick="openInvoiceEditor()">
-                Create Invoice
-            </button>
+            <p>Prepare a professional invoice, calculate GST, save drafts, and print or export as PDF.</p>
+            <button onclick="openInvoiceEditor()">Create Invoice</button>
         </div>
 
         <div class="card">
+            <div class="card-icon" aria-hidden="true">▤</div>
             <h3>All Invoices</h3>
-            <p>View company invoice records.</p>
-            <button onclick="comingSoon()">View Invoices</button>
+            <p>Browse and manage saved company invoices.</p>
+            <span class="feature-status">In development</span>
         </div>
 
         <div class="card">
+            <div class="card-icon" aria-hidden="true">♙</div>
             <h3>Customer Records</h3>
-            <p>Manage customer information.</p>
-            <button onclick="comingSoon()">View Customers</button>
+            <p>Keep customer details organised for future invoices.</p>
+            <span class="feature-status">In development</span>
         </div>
 
         <div class="card">
+            <div class="card-icon" aria-hidden="true">▥</div>
             <h3>Monthly Reports</h3>
-            <p>View monthly business records.</p>
-            <button onclick="comingSoon()">View Reports</button>
+            <p>Review monthly invoice totals and payment summaries.</p>
+            <span class="feature-status">In development</span>
         </div>
 
         <div class="card">
+            <div class="card-icon" aria-hidden="true">▦</div>
             <h3>Yearly Reports</h3>
-            <p>View yearly business records.</p>
-            <button onclick="comingSoon()">View Reports</button>
+            <p>Review yearly business performance and collections.</p>
+            <span class="feature-status">In development</span>
         </div>
 
         <div class="card" id="employeeCard">
+            <div class="card-icon" aria-hidden="true">♧</div>
             <h3>Employee Management</h3>
-            <p>Manage authorized company users.</p>
-            <button onclick="comingSoon()">Manage Employees</button>
+            <p>Manage authorised company users and access.</p>
+            <span class="feature-status">In development</span>
         </div>
 
     </div>
-
-    <!-- INVOICE FORM -->
     <div id="invoiceSection" class="section hidden">
 
         <h2>Create New Invoice</h2>
@@ -446,8 +468,12 @@ function showInvoiceForm() {
 }
 
 
-function comingSoon() {
-    alert("This feature will be developed in the next step.");
+function logout() {
+    sessionStorage.removeItem("companyInvoiceIdToken");
+    if (window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.disableAutoSelect();
+    }
+    window.location.replace("./index.html");
 }
 
 
