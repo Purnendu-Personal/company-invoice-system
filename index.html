@@ -4,10 +4,123 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Company Invoice System</title>
+    <title>Company Invoice Management System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f5f9;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .login-box {
+            background: white;
+            width: 90%;
+            max-width: 420px;
+            padding: 35px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+            box-sizing: border-box;
+        }
+
+        h2 {
+            color: #24344d;
+        }
+
+        p {
+            color: #667085;
+            line-height: 1.6;
+        }
+
+        #googleButton {
+            display: flex;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        #status {
+            margin-top: 20px;
+            font-size: 14px;
+        }
+    </style>
+
+    <script src="https://accounts.google.com/gsi/client"
+            async defer
+            onload="initializeGoogleSignIn()">
+    </script>
 </head>
+
 <body>
-    <h1>Company Invoice Management System</h1>
-    <p>Secure login portal is under development.</p>
+
+<div class="login-box">
+
+    <h2>Company Invoice System</h2>
+
+    <p>
+        Welcome! Sign in with your authorized
+        Google account.
+    </p>
+
+    <div id="googleButton"></div>
+
+    <div id="status">
+        Initializing Google Sign-In...
+    </div>
+
+</div>
+
+<script>
+    let googleIdToken = null;
+
+    function initializeGoogleSignIn() {
+
+        if (!window.google || !google.accounts) {
+            document.getElementById("status").textContent =
+                "Google Sign-In could not load. Check your internet.";
+            return;
+        }
+
+        google.accounts.id.initialize({
+            client_id:
+            "158560482810-npokjmg03vtvfao04eesiig72plt6sj9.apps.googleusercontent.com",
+
+            callback: handleGoogleLogin
+        });
+
+        google.accounts.id.renderButton(
+            document.getElementById("googleButton"),
+            {
+                theme: "outline",
+                size: "large",
+                text: "signin_with",
+                shape: "rectangular",
+                width: 280
+            }
+        );
+
+        document.getElementById("status").textContent =
+            "Please sign in with Google.";
+    }
+
+    function handleGoogleLogin(response) {
+
+        googleIdToken = response.credential;
+
+        if (!googleIdToken) {
+            document.getElementById("status").textContent =
+                "Google Sign-In failed.";
+            return;
+        }
+
+        document.getElementById("status").textContent =
+            "Google account selected. Server verification is pending.";
+    }
+</script>
+
 </body>
 </html>
