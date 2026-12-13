@@ -248,96 +248,6 @@ input, select {
         </div>
 
     </div>
-    <div id="invoiceSection" class="section hidden">
-
-        <h2>Create New Invoice</h2>
-
-        <div class="form-grid">
-
-            <div>
-                <label>Invoice Number</label>
-                <input id="invoiceNumber" placeholder="INV-001">
-            </div>
-
-            <div>
-                <label>Invoice Date</label>
-                <input type="date" id="invoiceDate">
-            </div>
-
-            <div>
-                <label>Due Date</label>
-                <input type="date" id="dueDate">
-            </div>
-
-            <div>
-                <label>Customer Name</label>
-                <input id="customerName" placeholder="Customer name">
-            </div>
-
-            <div>
-                <label>Customer Email</label>
-                <input type="email" id="customerEmail" placeholder="customer@email.com">
-            </div>
-
-            <div>
-                <label>Customer Phone</label>
-                <input id="customerPhone" placeholder="Phone number">
-            </div>
-
-            <div>
-                <label>Item Description</label>
-                <input id="itemDescription" placeholder="Product or service">
-            </div>
-
-            <div>
-                <label>Quantity</label>
-                <input type="number" id="quantity" min="0" step="any" value="1">
-            </div>
-
-            <div>
-                <label>Rate (₹)</label>
-                <input type="number" id="rate" min="0" step="any" value="0">
-            </div>
-
-            <div>
-                <label>Discount (₹)</label>
-                <input type="number" id="discount" min="0" step="any" value="0">
-            </div>
-
-            <div>
-                <label>GST Rate</label>
-                <select id="gstRate">
-                    <option value="0">0%</option>
-                    <option value="5">5%</option>
-                    <option value="12">12%</option>
-                    <option value="18" selected>18%</option>
-                    <option value="28">28%</option>
-                </select>
-            </div>
-
-        </div>
-
-        <div class="summary">
-            <div>Subtotal: ₹<span id="subtotal">0.00</span></div>
-            <div>Discount: ₹<span id="discountDisplay">0.00</span></div>
-            <div>Taxable Amount: ₹<span id="taxable">0.00</span></div>
-            <div>GST: ₹<span id="gstAmount">0.00</span></div>
-            <div class="total">
-                Grand Total: ₹<span id="grandTotal">0.00</span>
-            </div>
-        </div>
-
-        <button class="primary-btn" onclick="calculateInvoice()">
-            Calculate Invoice
-        </button>
-
-        <p class="message">
-            This is a preliminary invoice form. Saving to Google Sheets
-            and generating PDF will be connected in the next development step.
-        </p>
-
-    </div>
-
 </div>
 </div>
 
@@ -458,16 +368,6 @@ function openInvoiceEditor() {
 }
 
 
-function showInvoiceForm() {
-
-    document.getElementById("invoiceSection").classList.remove("hidden");
-
-    document.getElementById("invoiceSection").scrollIntoView({
-        behavior: "smooth"
-    });
-}
-
-
 function logout() {
     sessionStorage.removeItem("companyInvoiceIdToken");
     if (window.google && google.accounts && google.accounts.id) {
@@ -477,50 +377,6 @@ function logout() {
 }
 
 
-// Invoice Calculation
-function calculateInvoice() {
-
-    const quantity = Number(document.getElementById("quantity").value);
-    const rate = Number(document.getElementById("rate").value);
-    const discount = Number(document.getElementById("discount").value);
-    const gstRate = Number(document.getElementById("gstRate").value);
-
-    if (
-        !Number.isFinite(quantity) ||
-        !Number.isFinite(rate) ||
-        !Number.isFinite(discount) ||
-        quantity <= 0 || rate < 0 || discount < 0
-    ) {
-        alert("Please enter valid quantity, rate and discount.");
-        return;
-    }
-
-    const subtotal = quantity * rate;
-
-    if (discount > subtotal) {
-        alert("Discount cannot be greater than subtotal.");
-        return;
-    }
-
-    const taxable = subtotal - discount;
-    const gst = taxable * gstRate / 100;
-    const total = taxable + gst;
-
-    document.getElementById("subtotal").textContent =
-    subtotal.toFixed(2);
-
-    document.getElementById("discountDisplay").textContent =
-    discount.toFixed(2);
-
-    document.getElementById("taxable").textContent =
-    taxable.toFixed(2);
-
-    document.getElementById("gstAmount").textContent =
-    gst.toFixed(2);
-
-    document.getElementById("grandTotal").textContent =
-    total.toFixed(2);
-}
 
 </script>
 
