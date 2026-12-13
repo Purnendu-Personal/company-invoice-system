@@ -196,6 +196,45 @@ body.p .ph span{display:inline}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.11.18/bundle/libphonenumber-min.js"></script>
 <script>
+// ---------- company login session ----------
+// sessionStorage is shared by pages opened in the same browser tab and origin.
+const COMPANY_TOKEN_KEY = 'companyInvoiceIdToken';
+const companyIdToken = sessionStorage.getItem(COMPANY_TOKEN_KEY);
+
+// The invoice editor must only be opened after a successful dashboard login.
+if (!companyIdToken) {
+    alert('Your login session was not found. Please sign in again.');
+    window.location.replace('./index.html');
+}
+
+// Use this helper for future authenticated requests to the Cloudflare Worker.
+// The server must still verify the Google ID token on every request.
+async function companyApiRequest(payload) {
+    const token = sessionStorage.getItem(COMPANY_TOKEN_KEY);
+
+    if (!token) {
+        window.location.replace('./index.html');
+        throw new Error('Login session expired. Please sign in again.');
+    }
+
+    const response = await fetch(
+        'https://company-invoice-api.purnendubiswas-personal.workers.dev/',
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...payload, idToken: token })
+        }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || result.status !== 'SUCCESS') {
+        throw new Error(result.message || 'The server request failed.');
+    }
+
+    return result;
+}
+
 const $=id=>document.getElementById(id), KEY='invoiceDraftV42';
 const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(n);
 const num=v=>Math.max(0,parseFloat(v)||0);
