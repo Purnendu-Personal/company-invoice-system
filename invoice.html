@@ -625,7 +625,44 @@ $('print').onclick=()=>{
 };
 
 blank();
-loadDraft().then(({data,damaged})=>{
+async function loadCloudInvoice(invoiceId){
+ $('msg').textContent='Loading saved invoice…';
+ $('saveCloud').disabled=true;
+ try{
+  const result=await companyApiRequest({action:'getInvoice',invoiceId});
+  const root=result.data?.invoice||result.data?.record||result.data?.data||result.data||{};
+  const customer=root.customer||root.customerDetails||{};
+  const items=Array.isArray(root.items)?root.items.map(item=>[
+   item.description??item.name??'',
+   item.quantity??1,
+   item.rate??item.unitPrice??item.price??''
+  ]):[['',1,'']];
+  const data={
+   invNo:root.invoiceNumber??root.invoiceNo??'',
+   invDate:root.invoiceDate??root.date??'',
+   dueDate:root.dueDate??'',
+   cName:customer.name??root.customerName??'',
+   cEmail:customer.email??root.customerEmail??'',
+   cPhone:customer.phone??root.customerPhone??'',
+   cAddr:customer.address??root.customerAddress??'',
+   disc:root.discount??0,
+   gst:root.gstRate??root.gstPercentage??0,
+   paid:root.amountPaid??root.paid??0,
+   items,
+   notes:root.notes??''
+  };
+  if(!data.invNo)throw new Error('The saved invoice data format was not recognised.');
+  fill(data);
+  cloudInvoiceId=invoiceId;
+  $('saveCloud').textContent='Update in Google Sheets';
+  $('msg').textContent='Saved invoice loaded. Make changes and click Update in Google Sheets.';
+ }catch(error){
+  $('msg').textContent='Could not open saved invoice: '+(error.message||'Unknown error');
+ }finally{$('saveCloud').disabled=false}
+}
+const cloudId=new URLSearchParams(location.search).get('invoiceId');
+loadDraft().then(async({data,damaged})=>{
+ if(cloudId){await loadCloudInvoice(cloudId);return}
  if(data){fill(data);$('msg').textContent='Saved draft restored.'}
  else if(damaged)$('msg').textContent='Saved draft is damaged, so a blank invoice is shown.';
 });
