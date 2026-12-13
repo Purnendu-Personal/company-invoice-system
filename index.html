@@ -188,9 +188,9 @@ input, select {
         <div class="card">
             <h3>Create New Invoice</h3>
             <p>Create and calculate a new invoice.</p>
-            <button onclick="window.location.href='invoice.html'">
-    Create Invoice
-</button>
+            <button onclick="openInvoiceEditor()">
+                Create Invoice
+            </button>
         </div>
 
         <div class="card">
@@ -324,6 +324,7 @@ input, select {
 const WORKER_URL =
 "https://company-invoice-api.purnendubiswas-personal.workers.dev/";
 
+// Google Sign-In Initialization
 function initializeGoogleSignIn() {
 
     if (!window.google || !google.accounts) {
@@ -353,9 +354,14 @@ function initializeGoogleSignIn() {
     "Please sign in with Google.";
 }
 
+
+// Google Login Verification
 async function handleGoogleLogin(response) {
 
     const status = document.getElementById("status");
+
+    // Remove any previous token before a new login attempt.
+    sessionStorage.removeItem("companyInvoiceIdToken");
 
     status.textContent = "Verifying your Google account...";
 
@@ -383,6 +389,13 @@ async function handleGoogleLogin(response) {
             throw new Error("User information missing from server.");
         }
 
+        // Store Google ID Token for this browser tab only.
+        sessionStorage.setItem(
+            "companyInvoiceIdToken",
+            response.credential
+        );
+
+        // Show Dashboard
         document.getElementById("loginScreen").classList.add("hidden");
         document.getElementById("dashboard").classList.remove("hidden");
 
@@ -397,12 +410,31 @@ async function handleGoogleLogin(response) {
             document.getElementById("employeeCard").classList.add("hidden");
         }
 
+        status.textContent = "";
+
     } catch (error) {
+
+        sessionStorage.removeItem("companyInvoiceIdToken");
 
         status.textContent = "Login failed: " + error.message;
 
     }
 }
+
+
+// Open Invoice Editor in the same browser tab.
+function openInvoiceEditor() {
+
+    const token = sessionStorage.getItem("companyInvoiceIdToken");
+
+    if (!token) {
+        alert("Login session not found. Please sign in again.");
+        return;
+    }
+
+    window.location.href = "invoice.html";
+}
+
 
 function showInvoiceForm() {
 
@@ -413,10 +445,13 @@ function showInvoiceForm() {
     });
 }
 
+
 function comingSoon() {
     alert("This feature will be developed in the next step.");
 }
 
+
+// Invoice Calculation
 function calculateInvoice() {
 
     const quantity = Number(document.getElementById("quantity").value);
