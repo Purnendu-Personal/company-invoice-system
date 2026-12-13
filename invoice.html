@@ -626,6 +626,7 @@ $('print').onclick=()=>{
 
 blank();
 async function loadCloudInvoice(invoiceId){
+ let updateBlocked=false;
  $('msg').textContent='Loading saved invoice…';
  $('saveCloud').disabled=true;
  try{
@@ -678,6 +679,7 @@ async function loadCloudInvoice(invoiceId){
   $('saveCloud').textContent='Update in Google Sheets';
   const updateAllowed=responseData.canUpdate!==false&&root.canUpdate!==false;
   if(!updateAllowed){
+   updateBlocked=true;
    $('saveCloud').disabled=true;
    $('msg').textContent=responseData.updateBlockedReason||root.updateBlockedReason||'This invoice is view-only. The server does not allow it to be updated.';
   }else{
@@ -687,7 +689,7 @@ async function loadCloudInvoice(invoiceId){
  }catch(error){
   $('msg').textContent='Could not open saved invoice: '+(error.message||'Unknown error');
  }finally{
-  if(!$('msg').textContent.startsWith('This invoice is view-only'))$('saveCloud').disabled=false;
+  if(!updateBlocked)$('saveCloud').disabled=false;
  }
 }
 const cloudId=new URLSearchParams(location.search).get('invoiceId');
