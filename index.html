@@ -335,8 +335,10 @@ async function handleGoogleLogin(response) {
         document.getElementById("userName").textContent =
         user.name;
 
+        // Show friendly display roles while keeping backend roles unchanged.
         document.getElementById("userRole").textContent =
-        user.role;
+        user.role === "OWNER" ? "Admin" :
+        user.role === "EMPLOYEE" ? "User" : user.role;
 
         // Employee Management is OWNER only.
         if (user.role !== "OWNER") {
