@@ -215,8 +215,8 @@ input, select {
         <div class="card">
             <div class="card-icon" aria-hidden="true">▤</div>
             <h3>All Invoices</h3>
-            <p>Browse and manage saved company invoices.</p>
-            <span class="feature-status">In development</span>
+            <p>Browse, search, view and manage invoices saved in Google Sheets.</p>
+            <button onclick="openInvoiceHistory()">View Invoices</button>
         </div>
 
         <div class="card">
@@ -326,6 +326,7 @@ async function handleGoogleLogin(response) {
             "companyInvoiceIdToken",
             response.credential
         );
+        sessionStorage.setItem("companyInvoiceRole", user.role);
 
         // Show Dashboard
         document.getElementById("loginScreen").classList.add("hidden");
@@ -354,6 +355,17 @@ async function handleGoogleLogin(response) {
 }
 
 
+// Open the authenticated Invoice History page.
+function openInvoiceHistory() {
+    const token = sessionStorage.getItem("companyInvoiceIdToken");
+    if (!token) {
+        alert("Login session not found. Please sign in again.");
+        return;
+    }
+    window.location.href = "invoice-history.html";
+}
+
+
 // Open Invoice Editor in the same browser tab.
 function openInvoiceEditor() {
 
@@ -370,6 +382,7 @@ function openInvoiceEditor() {
 
 function logout() {
     sessionStorage.removeItem("companyInvoiceIdToken");
+    sessionStorage.removeItem("companyInvoiceRole");
     if (window.google && google.accounts && google.accounts.id) {
         google.accounts.id.disableAutoSelect();
     }
